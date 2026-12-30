@@ -33,7 +33,7 @@ jobs:
         if: "!cancelled() && (steps.widgets.outcome == 'success' || steps.widgets.outcome == 'failure')"
         run: |
           cd ui && npx playwright install chromium --only-shell && cd ..
-          node --test ui/report.test.mjs
+          node --test ui/*.test.mjs
           python3 tool/local.py --acceptance
       - name: Upload Flutter comparison images
         if: failure() && hashFiles('mobile/statstrade_platform/test/failures/*.png') != ''
@@ -63,4 +63,4 @@ jobs:
         env:
           REVIEW_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
-          echo "[Download the design review]($REVIEW_URL) · Extract the archive and open ui-review/index.html. Partial runs have ui-report/index.html only." >> "$GITHUB_STEP_SUMMARY"
+          echo "[Download the design review]($REVIEW_URL) · Extract and open ui-report/screens/index.html for paired screenshots or ui-review/index.html for Figma. Partial results are in ui-report/." >> "$GITHUB_STEP_SUMMARY"
