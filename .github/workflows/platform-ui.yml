@@ -26,8 +26,22 @@ jobs:
           version: 2.122.0
       - name: Install browser dependencies
         run: make ui-deps && cd ui && npx playwright install-deps chromium
-      - name: Run Flutter and browser checks with disposable Supabase
-        run: make ui-acceptance
+      - name: Run Flutter checks
+        id: widgets
+        run: flutter test
+      - name: Run browser checks with disposable Supabase
+        if: "!cancelled() && (steps.widgets.outcome == 'success' || steps.widgets.outcome == 'failure')"
+        run: |
+          cd ui && npx playwright install chromium --only-shell && cd ..
+          node --test ui/report.test.mjs
+          python3 tool/local.py --acceptance
+      - name: Upload Flutter comparison images
+        if: failure() && hashFiles('mobile/statstrade_platform/test/failures/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-visual-differences
+          path: mobile/statstrade_platform/test/failures/*.png
+          retention-days: 7
       - name: Build interactive review
         if: always() && hashFiles('mobile/statstrade_platform/build/ui-report/summary.md') != ''
         run: |
