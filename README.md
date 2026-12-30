@@ -93,3 +93,18 @@ Neither path publishes credentials or adds a provider/package release path.
 ## License
 
 Private and proprietary to Greenways AI.
+
+### Platform UI acceptance
+
+The reusable workflow in `.github/workflows/platform-ui.yml` runs for
+`statstrade-dev/statstrade-v2` via `workflow_call`. The private caller owns
+the path filters, manual trigger, concurrency and revision under test.
+Checkout uses the caller's read-only token. No inherited secrets are required.
+
+Run the check in the source repository under **Actions → Platform UI acceptance**.
+The run summary lists visual differences. The downloadable review remains in
+the caller repository for seven days. Tests use disposable local Supabase
+and the Figma references in the caller checkout.
+
+Publish the workflow revision here before updating the source repository's
+pinned workflow SHA. Keep the previous revision available for existing callers.

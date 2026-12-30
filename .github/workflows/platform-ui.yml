@@ -1,0 +1,52 @@
+name: Platform UI acceptance
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    if: github.repository == 'statstrade-dev/statstrade-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile/statstrade_platform
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+      - name: Install browser dependencies
+        run: make ui-deps && cd ui && npx playwright install-deps chromium
+      - name: Run Flutter and browser checks with disposable Supabase
+        run: make ui-acceptance
+      - name: Build interactive review
+        if: always() && hashFiles('mobile/statstrade_platform/build/ui-report/summary.md') != ''
+        run: |
+          cat build/ui-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^All screens captured' build/ui-report/summary.md; then
+            node ui/review.mjs
+          fi
+      - uses: actions/upload-artifact@v4
+        id: upload
+        if: always()
+        with:
+          name: platform-ui-review
+          path: |
+            mobile/statstrade_platform/build/ui-report/
+            mobile/statstrade_platform/build/ui-review/
+          retention-days: 7
+      - name: Link review from run summary
+        if: always() && steps.upload.outputs.artifact-url != ''
+        env:
+          REVIEW_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          echo "[Download the design review]($REVIEW_URL) · Extract the archive and open ui-review/index.html. Partial runs have ui-report/index.html only." >> "$GITHUB_STEP_SUMMARY"
